@@ -1,0 +1,2 @@
+# Energy-Aware-Distributed-Computing-System-with-Predictive-Task-Migration-Workload-movement-
+Energy-aware distributed computing system in Python/gRPC. Forecasts node battery &amp; solar availability using ML (moving avg, gradient boosting) to proactively migrate checkpointed tasks before power loss. Includes Docker Compose cluster, energy simulator, fault-tolerant migration, baselines, and evaluation suite.
