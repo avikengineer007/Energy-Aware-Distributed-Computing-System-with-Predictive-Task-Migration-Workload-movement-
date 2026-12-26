@@ -1,0 +1,143 @@
+syntax = "proto3";
+
+package energycluster;
+
+enum PowerSource {
+  POWER_SOURCE_UNSPECIFIED = 0;
+  MAINS = 1;
+  BATTERY = 2;
+  SOLAR_BATTERY = 3;
+}
+
+enum TaskStatus {
+  TASK_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  RUNNING = 2;
+  CHECKPOINTING = 3;
+  MIGRATING = 4;
+  RESTORING = 5;
+  COMPLETED = 6;
+  FAILED = 7;
+  DEADLINE_MISSED = 8;
+}
+
+message NodeInfo {
+  string node_id = 1;
+  string host = 2;
+  int32 port = 3;
+  PowerSource power_source = 4;
+  double battery_capacity_wh = 5;
+  double cpu_capacity = 6;
+}
+
+message RegisterAck {
+  bool accepted = 1;
+  string message = 2;
+}
+
+message RunningTaskSummary {
+  string task_id = 1;
+  int32 attempt_id = 2;
+  double progress = 3;
+  int32 checkpoint_seq = 4;
+}
+
+message NodeTelemetry {
+  string node_id = 1;
+  double timestamp = 2;
+  double battery_level_pct = 3;      // 0.0 to 100.0
+  double battery_energy_wh = 4;      // current stored Wh
+  double power_draw_w = 5;           // instantaneous draw in Watts
+  double charging_rate_w = 6;        // solar/mains input in Watts
+  double cpu_usage_pct = 7;          // 0.0 to 100.0
+  double temperature_c = 8;          // Celsius
+  repeated RunningTaskSummary running_tasks = 9;
+}
+
+message HeartbeatAck {
+  bool ok = 1;
+  double server_timestamp = 2;
+}
+
+message TaskSpec {
+  string task_id = 1;
+  int32 attempt_id = 2;
+  double cpu_cost = 3;
+  int32 memory_mb = 4;
+  int32 state_size_kb = 5;
+  double created_ts = 6;
+  double deadline_ts = 7;
+}
+
+message AssignTaskRequest {
+  TaskSpec spec = 1;
+}
+
+message AssignTaskResponse {
+  bool accepted = 1;
+  string reason = 2;
+}
+
+message CheckpointRequest {
+  string task_id = 1;
+  int32 attempt_id = 2;
+}
+
+message CheckpointResponse {
+  bool ok = 1;
+  string task_id = 2;
+  int32 checkpoint_seq = 3;
+  double progress = 4;
+  bytes payload = 5;
+  string error = 6;
+}
+
+message RestoreTaskRequest {
+  TaskSpec spec = 1;
+  int32 checkpoint_seq = 2;
+  double progress = 3;
+  bytes payload = 4;
+}
+
+message RestoreTaskResponse {
+  bool accepted = 1;
+  string reason = 2;
+}
+
+message CancelTaskRequest {
+  string task_id = 1;
+  int32 attempt_id = 2;
+}
+
+message CancelTaskResponse {
+  bool ok = 1;
+}
+
+message TaskResult {
+  string task_id = 1;
+  int32 attempt_id = 2;
+  string node_id = 3;
+  TaskStatus status = 4;
+  double completed_ts = 5;
+  bytes result_payload = 6;
+  double energy_consumed_wh = 7;
+}
+
+message ResultAck {
+  bool committed = 1;
+  bool duplicate_ignored = 2;
+  string message = 3;
+}
+
+service CoordinatorService {
+  rpc RegisterNode(NodeInfo) returns (RegisterAck);
+  rpc Heartbeat(NodeTelemetry) returns (HeartbeatAck);
+  rpc ReportTaskResult(TaskResult) returns (ResultAck);
+}
+
+service NodeAgentService {
+  rpc AssignTask(AssignTaskRequest) returns (AssignTaskResponse);
+  rpc CheckpointAndPause(CheckpointRequest) returns (CheckpointResponse);
+  rpc RestoreTask(RestoreTaskRequest) returns (RestoreTaskResponse);
+  rpc CancelTask(CancelTaskRequest) returns (CancelTaskResponse);
+}

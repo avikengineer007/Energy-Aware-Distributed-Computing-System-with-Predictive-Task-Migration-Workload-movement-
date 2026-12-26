@@ -1,0 +1,52 @@
+services:
+  coordinator:
+    build: .
+    command: python -m src.coordinator.server
+    ports:
+      - "50051:50051"
+    environment:
+      - COORDINATOR_PORT=50051
+
+  node-mains-1:
+    build: .
+    environment:
+      - NODE_ID=node-mains-1
+      - POWER_SOURCE=mains
+      - COORDINATOR_ADDR=coordinator:50051
+    depends_on: [coordinator]
+
+  node-solar-1:
+    build: .
+    environment:
+      - NODE_ID=node-solar-1
+      - POWER_SOURCE=solar_battery
+      - SEED=101
+      - COORDINATOR_ADDR=coordinator:50051
+    depends_on: [coordinator]
+
+  node-solar-2:
+    build: .
+    environment:
+      - NODE_ID=node-solar-2
+      - POWER_SOURCE=solar_battery
+      - SEED=102
+      - COORDINATOR_ADDR=coordinator:50051
+    depends_on: [coordinator]
+
+  node-battery-1:
+    build: .
+    environment:
+      - NODE_ID=node-battery-1
+      - POWER_SOURCE=battery
+      - SEED=201
+      - COORDINATOR_ADDR=coordinator:50051
+    depends_on: [coordinator]
+
+  node-battery-2:
+    build: .
+    environment:
+      - NODE_ID=node-battery-2
+      - POWER_SOURCE=battery
+      - SEED=202
+      - COORDINATOR_ADDR=coordinator:50051
+    depends_on: [coordinator]
